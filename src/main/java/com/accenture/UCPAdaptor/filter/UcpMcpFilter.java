@@ -81,6 +81,14 @@ public class UcpMcpFilter extends OncePerRequestFilter {
 
                 rewritten.set("params", params);
                 bodyBytes = MAPPER.writeValueAsBytes(rewritten);
+            } else if ("tools/call".equals(method)) {
+                // UCP clients using standard tools/call still send "meta" inside
+                // arguments; strip it so it doesn't fail tool schema validation.
+                JsonNode args = root.path("params").path("arguments");
+                if (args.isObject() && args.has("meta")) {
+                    ((ObjectNode) args).remove("meta");
+                    bodyBytes = MAPPER.writeValueAsBytes(root);
+                }
             }
         } catch (Exception ignored) {
             // parsing failed — pass original bytes through unchanged
